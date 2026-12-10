@@ -1,5 +1,7 @@
 import Pet, { Biscuit, Whiskers, renderIcon } from "@markwylde/pet";
 import { Courtney } from "./courtney.js";
+import { Ross } from "./ross.js";
+import { Ross2 } from "./ross-2.js";
 import * as ui from "/src/modules/ui.js";
 import storage from "/src/modules/storage.js";
 import * as auth from "/src/modules/auth.js";
@@ -8,6 +10,8 @@ const pets = [
   { id: "biscuit", name: "Biscuit", character: Biscuit, cost: 100 },
   { id: "whiskers", name: "Whiskers", character: Whiskers, cost: 100 },
   { id: "courtney", name: "Courtney", character: Courtney, cost: 300 },
+  { id: "ross", name: "Ross", character: Ross, cost: 300 },
+  { id: "ross-2", name: "Ross 2", character: Ross2, cost: 300 },
 ];
 
 let activePet;

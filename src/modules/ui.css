@@ -1581,6 +1581,7 @@ body > video {
   opacity: 1;
   transition: 0.25s background-color;
   overflow-x: hidden;
+  width: calc(60vw - 2rem);
 }
 
 [data-modal-page="pets"]::-webkit-scrollbar {
