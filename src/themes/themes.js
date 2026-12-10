@@ -1073,8 +1073,10 @@ try {
   updateThemeAudio();
   updateBalloonHueRotate();
 
+  let lipskys = null;
+
   if ((new Date().getMonth() === 9) && (new Date().getDate() === 20)) {
-    const lipskys = setInterval(() => {
+    lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
@@ -1145,29 +1147,187 @@ try {
     stopLipsky.innerHTML = '<i class="bi bi-cake2"></i>';
     stopLipsky.setAttribute("tooltip", "Stop Lipskys");
     document.querySelector(".controls-container").appendChild(stopLipsky);
-  } else {
-    let typed = '';
-    window.addEventListener('keydown', event => {
-      if (!event.key || (event.key.length !== 1) || event.ctrlKey || event.metaKey || event.altKey) return;
-      typed = `${typed}${event.key}`.slice(-6).toLowerCase();
-      if (typed !== 'lipsky') return;
-      typed = '';
-      for (let index = 0; index < 5; index++) setTimeout(() => {
-        const width = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
-        const fallingLipsky = document.createElement('img');
-        fallingLipsky.className = 'star';
-        fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky.png';
-        fallingLipsky.style.width = `${width}px`;
-        fallingLipsky.style.position = 'fixed';
-        fallingLipsky.style.left = `${Math.random() * (window.innerWidth - width)}px`;
-        fallingLipsky.style.top = '0px';
-        document.body.append(fallingLipsky);
-        const duration = 10000 * (window.innerHeight / 1000);
-        fallingLipsky.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${window.innerHeight + 30}px)` }], { duration, easing: 'linear' });
-        setTimeout(() => fallingLipsky.remove(), duration);
-      }, index * 150);
-    });
+  } else if ((Date.now() < new Date(`${new Date().getFullYear()}-12-25`).getTime()) && (Date.now() > new Date(`${new Date().getFullYear()}-12-01`).getTime())) {
+    lipskys = setInterval(() => {
+      const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
+      const startX = Math.random() * (window.innerWidth - w);
+      const duration = 10000 * (window.innerHeight / 1000);
+
+      const fallingLipsky = document.createElement("img");
+      fallingLipsky.className = "star";
+      fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-holidays.png';
+      fallingLipsky.style.width = `${w}px`;
+      fallingLipsky.style.position = "fixed";
+      fallingLipsky.style.left = `${startX}px`;
+      fallingLipsky.style.top = `0px`;
+      document.body.append(fallingLipsky);
+
+      fallingLipsky.animate(
+        [
+          { transform: "translateY(0)" },
+          { transform: `translateY(${window.innerHeight + 30}px)` },
+        ],
+        {
+          duration,
+          easing: "linear",
+        }
+      );
+
+      setTimeout(() => fallingLipsky.remove(), duration);
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+
+      window.addEventListener("pointermove", ev => {
+        mouseX = ev.clientX;
+        mouseY = ev.clientY;
+      });
+
+      const dodgeRadius = 100;
+      let currentX = startX;
+      const startTime = performance.now();
+
+      function dodgeLoop() {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const starY = progress * (window.innerHeight + 30);
+
+        const dx = (currentX + w / 2) - mouseX;
+        const dy = starY - mouseY;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance < dodgeRadius) {
+          const direction = dx >= 0 ? 1 : -1;
+          const speed = ((dodgeRadius - distance) / dodgeRadius) * 5;
+          currentX = Math.min(
+            Math.max(currentX + direction * speed, 0),
+            window.innerWidth - w
+          );
+          fallingLipsky.style.left = `${currentX}px`;
+        }
+
+        if (progress < 1) requestAnimationFrame(dodgeLoop);
+      }
+      requestAnimationFrame(dodgeLoop);
+    }, 700);
+    const stopLipsky = document.createElement("button");
+    stopLipsky.className = "icon";
+    stopLipsky.onclick = () => {
+      clearInterval(lipskys);
+      stopLipsky.remove();
+    };
+    stopLipsky.innerHTML = '<i class="bi bi-stars"></i>';
+    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
+    document.querySelector(".controls-container").appendChild(stopLipsky);
+  } else if ((Date.now() < new Date(`${new Date().getFullYear()}-10-31`).getTime()) && (Date.now() > new Date(`${new Date().getFullYear()}-10-23`).getTime())) {
+    lipskys = setInterval(() => {
+      const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
+      const startX = Math.random() * (window.innerWidth - w);
+      const duration = 10000 * (window.innerHeight / 1000);
+
+      const fallingLipsky = document.createElement("img");
+      fallingLipsky.className = "star";
+      fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-pumpkin.png';
+      fallingLipsky.style.width = `${w}px`;
+      fallingLipsky.style.position = "fixed";
+      fallingLipsky.style.left = `${startX}px`;
+      fallingLipsky.style.top = `0px`;
+      document.body.append(fallingLipsky);
+
+      fallingLipsky.animate(
+        [
+          { transform: "translateY(0)" },
+          { transform: `translateY(${window.innerHeight + 30}px)` },
+        ],
+        {
+          duration,
+          easing: "linear",
+        }
+      );
+
+      setTimeout(() => fallingLipsky.remove(), duration);
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+
+      window.addEventListener("pointermove", ev => {
+        mouseX = ev.clientX;
+        mouseY = ev.clientY;
+      });
+
+      const dodgeRadius = 100;
+      let currentX = startX;
+      const startTime = performance.now();
+
+      function dodgeLoop() {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const starY = progress * (window.innerHeight + 30);
+
+        const dx = (currentX + w / 2) - mouseX;
+        const dy = starY - mouseY;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance < dodgeRadius) {
+          const direction = dx >= 0 ? 1 : -1;
+          const speed = ((dodgeRadius - distance) / dodgeRadius) * 5;
+          currentX = Math.min(
+            Math.max(currentX + direction * speed, 0),
+            window.innerWidth - w
+          );
+          fallingLipsky.style.left = `${currentX}px`;
+        }
+
+        if (progress < 1) requestAnimationFrame(dodgeLoop);
+      }
+      requestAnimationFrame(dodgeLoop);
+    }, 700);
+    const stopLipsky = document.createElement("button");
+    stopLipsky.className = "icon";
+    stopLipsky.onclick = () => {
+      clearInterval(lipskys);
+      stopLipsky.remove();
+    };
+    stopLipsky.innerHTML = '<i class="bi bi-stars"></i>';
+    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
+    document.querySelector(".controls-container").appendChild(stopLipsky);
   }
+
+  let typed = '';
+  window.addEventListener('keydown', event => {
+    if (!event.key || (event.key.length !== 1) || event.ctrlKey || event.metaKey || event.altKey) return;
+    typed = `${typed}${event.key}`.slice(-6).toLowerCase();
+    if (typed !== 'lipsky') return;
+    typed = '';
+    for (let index = 0; index < 5; index++) setTimeout(() => {
+      const width = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
+      const fallingLipsky = document.createElement('img');
+      fallingLipsky.className = 'star';
+      fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky.png';
+      fallingLipsky.style.width = `${width}px`;
+      fallingLipsky.style.position = 'fixed';
+      fallingLipsky.style.left = `${Math.random() * (window.innerWidth - width)}px`;
+      fallingLipsky.style.top = '0px';
+      document.body.append(fallingLipsky);
+      const duration = 10000 * (window.innerHeight / 1000);
+      fallingLipsky.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${window.innerHeight + 30}px)` }], { duration, easing: 'linear' });
+      setTimeout(() => fallingLipsky.remove(), duration);
+    }, index * 150);
+    for (let index = 0; index < 5; index++) setTimeout(() => {
+      const width = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
+      const fallingLipsky = document.createElement('img');
+      fallingLipsky.className = 'star spin';
+      fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-stand.png';
+      fallingLipsky.style.width = `${width}px`;
+      fallingLipsky.style.position = 'fixed';
+      fallingLipsky.style.left = `${Math.random() * (window.innerWidth - width)}px`;
+      fallingLipsky.style.top = '0px';
+      document.body.append(fallingLipsky);
+      const duration = 10000 * (window.innerHeight / 1000);
+      fallingLipsky.animate([{ transform: 'translateY(0) rotate(0deg)' }, { transform: `translateY(${window.innerHeight + 30}px) rotate(360deg)` }], { duration, easing: 'linear' });
+      setTimeout(() => fallingLipsky.remove(), duration);
+    }, index * 150);
+  });
 
   function updateColorizedTheme() {
     const foundTheme = themes.find(theme => theme[0] === document.body.getAttribute('data-theme'));

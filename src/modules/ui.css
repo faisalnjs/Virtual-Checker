@@ -104,6 +104,36 @@ dialog:has(label) label {
   margin-top: 5px;
 }
 
+.suggestion-image-input {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid var(--surface-color);
+  border-radius: 0.5rem;
+  background: var(--surface-color);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+  height: auto;
+}
+
+.suggestion-image-input::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: var(--accent-color);
+  color: var(--accent-text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.suggestion-image-input:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 div[data-modal-page] {
   display: flex;
   flex-direction: column;
@@ -1551,6 +1581,7 @@ body > video {
   opacity: 1;
   transition: 0.25s background-color;
   overflow-x: hidden;
+  width: calc(60vw - 2rem);
 }
 
 [data-modal-page="pets"]::-webkit-scrollbar {

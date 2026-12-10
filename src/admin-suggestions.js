@@ -25,6 +25,15 @@ function suggestionCard(record) {
   const date = new Date(record.timestamp);
   timestamp.textContent = Number.isNaN(date.getTime()) ? record.timestamp : date.toLocaleString();
   card.append(heading, timestamp);
+  if (record.image && /^data:image\/(jpeg|png|gif|webp);base64,/i.test(record.image)) {
+    const image = document.createElement('img');
+    image.src = record.image;
+    image.alt = record.platform === 'Theme' ? 'Suggested background image' : 'Suggested pet image';
+    image.style.maxWidth = '100%';
+    image.style.maxHeight = '300px';
+    image.style.objectFit = 'contain';
+    card.append(image);
+  }
   if (record.contactInformation) {
     const contact = document.createElement("p");
     contact.className = "suggestion-text";
