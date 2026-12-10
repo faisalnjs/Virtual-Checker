@@ -1214,12 +1214,22 @@ export function suggestionsModal(event = null, suggestion = null) {
           const suggestionText = String(inputValues[1] ?? "").trim();
           const contactInformation = String(inputValues[2] ?? "").trim();
           if (!suggestionText) return toast('Please enter a suggestion.', 3000, 'error');
+          const file = imageInput.files[0];
+          if (file && (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type) || file.size > 512 * 1024)) {
+            return toast('Choose a JPEG, PNG, GIF or WebP image up to 512 KB.', 5000, 'error');
+          }
           submitting = true;
           const submit = dialog.querySelector('.submit-button');
           submit.disabled = true;
           try {
+            const image = file ? await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error('Could not read the image.'));
+              reader.readAsDataURL(file);
+            }) : '';
             const result = await auth.suggestionRequest('/suggestions', {
-              platform: String(inputValues[0]), suggestion: suggestionText, contactInformation,
+              platform: String(inputValues[0]), suggestion: suggestionText, contactInformation, image,
             });
             const fields = {
               "entry.470737118": result.suggestion.seatCode,
@@ -1245,4 +1255,23 @@ export function suggestionsModal(event = null, suggestion = null) {
       },
     ],
   });
+  const category = dialog.querySelector('select.dialog-input');
+  const imageLabel = document.createElement('label');
+  const imageInput = document.createElement('input');
+  imageInput.type = 'file';
+  imageInput.className = 'suggestion-image-input';
+  imageInput.accept = 'image/jpeg,image/png,image/gif,image/webp';
+  imageLabel.append(imageInput);
+  dialog.querySelector('.dialog-input[type="text"]').after(imageLabel);
+  function updateImageField() {
+    const show = category.value === 'Theme' || category.value === 'Pet';
+    imageLabel.hidden = !show;
+    imageLabel.style.display = show ? '' : 'none';
+    imageInput.disabled = !show;
+    if (!show) imageInput.value = '';
+    imageLabel.firstChild?.nodeType === Node.TEXT_NODE && imageLabel.firstChild.remove();
+    imageLabel.prepend(document.createTextNode(category.value === 'Theme' ? 'Background Image (Optional)' : 'Pet Image (Optional)'));
+  }
+  category.addEventListener('change', updateImageField);
+  updateImageField();
 }
