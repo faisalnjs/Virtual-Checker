@@ -62,6 +62,7 @@ export async function syncPet() {
     persist: `virtual-pet-${selected.id}`,
     hidden: true,
     position: { x: logoRect.x - (((180 * size) - logoRect.width) / 2), y: logoRect.y - ((180 * size) - logoRect.height) },
+    zIndex: 9998,
   });
   activePet.on('move', ({ position }) => {
     const header = document.querySelector('.header');
