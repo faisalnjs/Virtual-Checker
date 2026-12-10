@@ -1176,6 +1176,7 @@ export function suggestionsModal(event = null, suggestion = null) {
           { value: 'Virtual Checker', text: 'Virtual Checker' },
           { value: 'Homework Checker (API)', text: 'API' },
           { value: 'Theme', text: 'New Theme', selected: suggestion },
+          { value: 'Pet', text: 'Custom Pet' },
         ],
         required: true,
         disabled: suggestion,
