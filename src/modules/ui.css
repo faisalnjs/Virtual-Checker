@@ -1447,6 +1447,7 @@ body:has(.topbar) .checker.horizontal .column:last-child {
   align-items: center;
   justify-content: center;
   text-align: center;
+  padding: 15px;
 }
 
 [data-modal-page="store"] :nth-child(1 of .themes-grid) .theme-item h5 {
@@ -1463,7 +1464,6 @@ body:has(.topbar) .checker.horizontal .column:last-child {
   width: 100%;
   border-radius: 100%;
 }
-
 
 [data-manual-reset-cache] {
   margin-top: 10px;
