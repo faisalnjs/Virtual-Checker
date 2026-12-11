@@ -1,35 +1,13 @@
 const DEVELOPMENT = new URL(self.location.href).searchParams.get('dev') === '1';
 const CACHE_PREFIX = 'virtual-checker';
-const CACHE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v1';
+const CACHE_VERSION = '__BUILD_CACHE_VERSION__';
 const PAGE_CACHE = `${CACHE_PREFIX}-pages-${CACHE_VERSION}`;
 const ASSET_CACHE = `${CACHE_PREFIX}-assets-${CACHE_VERSION}`;
 const STATIC_DESTINATIONS = new Set(['style', 'script', 'worker', 'image', 'font', 'video', 'audio', 'manifest']);
-const PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  '/404.html',
-  '/resetcookies.html',
-  '/manifest.webmanifest',
-  '/banner-meta.png',
-  '/favicon.ico',
-  '/admin/',
-  '/admin/index.html',
-  '/admin/archive.html',
-  '/admin/backups.html',
-  '/admin/courses.html',
-  '/admin/drawings.html',
-  '/admin/editor.html',
-  '/admin/logs.html',
-  '/admin/passwords.html',
-  '/admin/questions.html',
-  '/admin/reports.html',
-  '/admin/responses.html',
-  '/admin/upload.html',
-  '/admin/users.html',
-  '/ta/',
-  '/ta/index.html',
-  '/ta/questions.html',
-];
+const PRECACHE_ASSETS = /* __BUILD_PRECACHE_ASSETS__ */[];
+const PRECACHE_EXTERNAL = /* __BUILD_PRECACHE_EXTERNAL__ */[];
+const PRECACHE_URLS = ['/', '/manifest.webmanifest', '/banner-meta.png', '/favicon.ico', ...PRECACHE_ASSETS];
+const PUBLIC_PAGES = new Set(['/', '/index', '/index.html', '/404', '/404.html', '/resetcookies', '/resetcookies.html', '/manifest.webmanifest']);
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -39,6 +17,12 @@ self.addEventListener('install', (event) => {
     }
     const cache = await caches.open(PAGE_CACHE);
     await cache.addAll(PRECACHE_URLS);
+    await Promise.all(PRECACHE_EXTERNAL.map(async url => {
+      try {
+        const response = await fetch(new Request(url, { mode: 'no-cors', signal: AbortSignal.timeout(10000) }));
+        if (response.ok || response.type === 'opaque') await cache.put(url, response);
+      } catch { }
+    }));
     await self.skipWaiting();
   })());
 });
@@ -63,13 +47,27 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (DEVELOPMENT) return;
   const { request } = event;
-  if ((request.method !== 'GET') || (new URL(request.url).origin !== self.location.origin)) return;
-  if ((request.mode === 'navigate') || (new URL(request.url).pathname === '/manifest.webmanifest')) {
-    event.respondWith(networkFirst(request));
+  if (request.method !== 'GET') return;
+  if (new URL(request.url).origin !== self.location.origin) {
+    if ((request.mode === 'no-cors') && ['script', 'style'].includes(request.destination) && PRECACHE_EXTERNAL.includes(request.url)) {
+      event.respondWith(networkFirstExternal(request));
+    }
+    return;
+  }
+  const path = new URL(request.url).pathname;
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    return;
+  }
+  if (/^\/(admin|ta)(?:\/|$)/i.test(decodedPath)) return;
+  if ((request.mode === 'navigate') || (path === '/manifest.webmanifest')) {
+    if (PUBLIC_PAGES.has(path)) event.respondWith(networkFirst(request));
     return;
   }
   if (!STATIC_DESTINATIONS.has(request.destination)) return;
-  event.respondWith(cacheFirst(request));
+  event.respondWith(path.startsWith('/assets/') ? cacheFirst(request) : networkFirst(request, ASSET_CACHE));
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -94,25 +92,42 @@ self.addEventListener('notificationclick', (event) => {
   })());
 });
 
-async function networkFirst(request) {
-  const cache = await caches.open(PAGE_CACHE);
+async function networkFirst(request, cacheName = PAGE_CACHE) {
+  const cache = await caches.open(cacheName);
+  let response;
   try {
-    const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone());
-    return response;
+    response = await fetch(request);
   } catch (error) {
-    const cached = await cache.match(request, { ignoreSearch: true });
+    const cached = await cache.match(request, { ignoreSearch: cacheName === PAGE_CACHE }) ||
+      ((cacheName === PAGE_CACHE && ['/index', '/index.html'].includes(new URL(request.url).pathname)) ? await cache.match('/') : null) ||
+      (cacheName !== PAGE_CACHE ? await (await caches.open(PAGE_CACHE)).match(request) : null);
     if (cached) return cached;
     throw error;
   }
+  if (response.ok) await cache.put(request, response.clone()).catch(() => { });
+  return response;
 }
 
 async function cacheFirst(request) {
   const cache = await caches.open(ASSET_CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request) || await (await caches.open(PAGE_CACHE)).match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response && response.ok) cache.put(request, response.clone());
+  if (response.ok) await cache.put(request, response.clone()).catch(() => { });
+  return response;
+}
+
+async function networkFirstExternal(request) {
+  const cache = await caches.open(PAGE_CACHE);
+  let response;
+  try {
+    response = await fetch(request);
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw error;
+  }
+  if (response.ok || response.type === 'opaque') await cache.put(request, response.clone()).catch(() => { });
   return response;
 }
 

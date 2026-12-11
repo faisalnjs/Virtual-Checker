@@ -169,7 +169,7 @@ select {
   width: 100%;
 }
 
-input {
+input:not([type="range"]):not([type="color"]) {
   cursor: text;
 }
 

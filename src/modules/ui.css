@@ -1240,7 +1240,7 @@ body:has(.topbar) .checker.horizontal .column:last-child {
   position: relative;
 }
 
-[data-modal-page="store"] .themes-grid .theme-item:hover {
+[data-modal-page="store"] .themes-grid:not(:nth-child(1 of .themes-grid)) .theme-item:hover {
   border-right-width: 15px;
   transition: border-right-width 0.25s ease-in-out;
 }
@@ -1435,6 +1435,34 @@ body:has(.topbar) .checker.horizontal .column:last-child {
 
 [data-modal-page="store"] .cost-info i {
   margin-left: -20px;
+}
+
+[data-modal-page="store"] :nth-child(1 of .themes-grid) {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+}
+
+[data-modal-page="store"] :nth-child(1 of .themes-grid) .theme-item {
+  border-radius: 100% !important;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 15px;
+}
+
+[data-modal-page="store"] :nth-child(1 of .themes-grid) .theme-item h5 {
+  font-size: 0.8rem;
+}
+
+[data-modal-page="store"] :nth-child(1 of .themes-grid) .theme-item button {
+  zoom: 0.75;
+  position: absolute;
+  opacity: 0;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  border-radius: 100%;
 }
 
 [data-manual-reset-cache] {
