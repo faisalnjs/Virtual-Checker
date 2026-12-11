@@ -52,7 +52,7 @@ try {
     const password = storage.get('password');
     if (!seat || !password) return;
     if (feedbackRefresh) {
-      await feedbackRefresh.catch(() => {});
+      await feedbackRefresh.catch(() => { });
       if (openHistory) document.querySelector('[data-modal-view="history"]')?.click();
       return;
     }
@@ -91,8 +91,11 @@ try {
   }
 
   window.addEventListener('hashchange', () => {
-    if (location.hash === '#history') refreshFeedback(true);
-    else openDueSegment();
+    if (location.hash === '#history') {
+      refreshFeedback(true);
+    } else {
+      openDueSegment();
+    }
   });
 
   // Initialization
@@ -433,8 +436,11 @@ try {
         ui.view("api-fail");
       })
     ui.reloadUnsavedInputs();
-    if (location.hash === '#history') await refreshFeedback(true);
-    else openDueSegment();
+    if (location.hash === '#history') {
+      await refreshFeedback(true);
+    } else {
+      openDueSegment();
+    }
   }
 
   // Limit seat code input to integers

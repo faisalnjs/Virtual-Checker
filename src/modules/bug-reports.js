@@ -187,6 +187,9 @@ export function initializeBugReports() {
     if (event.data?.type === 'bug-reports-updated') refresh();
   });
   setInterval(refresh, 30000);
-  if (location.hash === '#bug-reports') openBugReports();
-  else refresh();
+  if (location.hash === '#bug-reports') {
+    openBugReports();
+  } else {
+    refresh();
+  }
 }

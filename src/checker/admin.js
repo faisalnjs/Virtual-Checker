@@ -2567,10 +2567,15 @@ try {
           };
           seatMap.set(code, agg);
         }
-        if (r.status === 'Correct') agg.correct++;
-        else if (r.status === 'Incorrect') agg.incorrect++;
-        else if (r.status.includes('Recorded')) agg.waiting++;
-        else agg.other++;
+        if (r.status === 'Correct') {
+          agg.correct++;
+        } else if (r.status === 'Incorrect') {
+          agg.incorrect++;
+        } else if (r.status.includes('Recorded')) {
+          agg.waiting++;
+        } else {
+          agg.other++;
+        }
         agg.total++;
         agg.responses.push(r);
       }
