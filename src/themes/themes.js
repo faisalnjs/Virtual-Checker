@@ -599,7 +599,9 @@ export async function renderStore() {
   const freeThemesGridSuggestTheme = document.createElement("div");
   freeThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   freeThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  freeThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  freeThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   freeThemesGrid.appendChild(freeThemesGridSuggestTheme);
   store.appendChild(freeThemesGrid);
   const premiumThemesGridText = document.createElement("b");
@@ -608,7 +610,9 @@ export async function renderStore() {
   const premiumThemesGridSuggestTheme = document.createElement("div");
   premiumThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   premiumThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  premiumThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  premiumThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   premiumThemesGrid.appendChild(premiumThemesGridSuggestTheme);
   store.appendChild(premiumThemesGrid);
   const animatedThemesGridText = document.createElement("b");
@@ -617,7 +621,9 @@ export async function renderStore() {
   const animatedThemesGridSuggestTheme = document.createElement("div");
   animatedThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   animatedThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  animatedThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  animatedThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   animatedThemesGrid.appendChild(animatedThemesGridSuggestTheme);
   store.appendChild(animatedThemesGrid);
   if (isAdminPage()) {

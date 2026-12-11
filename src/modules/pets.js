@@ -192,6 +192,13 @@ export async function renderStore() {
     item.append(button);
     grid.append(item);
   }
+  const suggestPet = document.createElement("div");
+  suggestPet.classList = 'pet-item suggest-pet';
+  suggestPet.innerHTML = `<i class="bi bi-plus-lg"></i>`;
+  suggestPet.onclick = () => {
+    ui.suggestionsModal(null, null, 'Pet');
+  };
+  grid.appendChild(suggestPet);
   store.append(grid);
 }
 

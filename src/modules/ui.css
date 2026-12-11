@@ -1675,3 +1675,24 @@ body > video {
 [data-modal-page="pets"] .cost-info i {
   margin-left: -20px;
 }
+
+[data-modal-page="pets"] .pets-grid .pet-item.suggest-pet {
+  border: 2px dashed var(--accent-color) !important;
+  background: transparent !important;
+  cursor: pointer;
+  transition: background-color 0.25s ease-in-out;
+}
+
+[data-modal-page="pets"] .pets-grid .pet-item.suggest-pet:hover {
+  background: var(--surface-color) !important;
+  transition: background-color 0.25s ease-in-out;
+}
+
+[data-modal-page="pets"] .pets-grid .pet-item.suggest-pet i {
+  position: relative !important;
+  margin: auto;
+  padding: 0;
+  top: 0;
+  left: 0;
+  color: var(--accent-color);
+}
