@@ -5,7 +5,7 @@ export function registerServiceWorker(version) {
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
 
   const register = () => {
-    navigator.serviceWorker.register(`/service-worker.js?v=${encodeURIComponent(version)}${import.meta.env.DEV ? "&dev=1" : ""}`, { scope: "/" }).catch((error) => {
+    navigator.serviceWorker.register(`/service-worker.js?v=${encodeURIComponent(version)}${import.meta.env.DEV ? "&dev=1" : ""}`, { scope: "/", updateViaCache: "none" }).catch((error) => {
       console.error("Service worker registration failed", error);
     });
     syncPwaTheme().catch((error) => {

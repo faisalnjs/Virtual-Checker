@@ -1,6 +1,7 @@
 import webfontDownload from "vite-plugin-webfont-dl";
 import version from "vite-plugin-package-version";
 import { viteStaticCopy } from "vite-plugin-static-copy";
+import { serviceWorkerBuild } from "./service-worker-build.js";
 
 export default {
   appType: 'mpa',
@@ -19,6 +20,7 @@ export default {
         },
       ],
     }),
+    serviceWorkerBuild(),
   ],
   build: {
     minify: false,
