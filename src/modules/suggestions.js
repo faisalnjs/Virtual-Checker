@@ -200,8 +200,11 @@ export function initializeSuggestions() {
   const notifications = addNotificationControl(history);
   if (notifications) {
     const menu = history.querySelector('[data-modal-menu]');
-    if (menu) menu.after(notifications);
-    else history.prepend(notifications);
+    if (menu) {
+      menu.after(notifications);
+    } else {
+      history.prepend(notifications);
+    }
   }
   document.querySelectorAll('[data-my-suggestions]').forEach(button => button.addEventListener('click', openSuggestions));
   window.addEventListener('suggestions-updated', refresh);

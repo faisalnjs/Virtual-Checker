@@ -546,8 +546,11 @@
                                 resolve(reader.result);
                             };
                             reader.onerror = reject;
-                            if (file.file) reader.readAsDataURL(file.file);
-                            else resolve(null);
+                            if (file.file) {
+                                reader.readAsDataURL(file.file);
+                            } else {
+                                resolve(null);
+                            }
                         });
                     });
                     images = await Promise.all(readPromises);

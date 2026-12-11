@@ -5,6 +5,7 @@ import { Ross2 } from "./ross-2.js";
 import * as ui from "/src/modules/ui.js";
 import storage from "/src/modules/storage.js";
 import * as auth from "/src/modules/auth.js";
+import { isAdminPage } from "./admin-cosmetics.js";
 
 const pets = [
   { id: "biscuit", name: "Biscuit", character: Biscuit, cost: 100 },
@@ -21,11 +22,11 @@ let initialized = false;
 let size = 0.5;
 
 function ownedPets(cache) {
-  return Array.isArray(cache?.ownedPets) ? cache.ownedPets : [];
+  return isAdminPage() ? pets.map(pet => pet.id) : (Array.isArray(cache?.ownedPets) ? cache.ownedPets : []);
 }
 
 function selectedPet() {
-  return pets.find(pet => pet.id === storage.get("pet"));
+  return pets.find(pet => pet.id === (isAdminPage() ? localStorage.getItem("admin-pet") : storage.get("pet")));
 }
 
 function play(name, loop = false) {
@@ -39,14 +40,14 @@ function resetIdleTimer() {
 }
 
 export async function syncPet() {
-  await storage.idbReady;
-  if (!storage.get("enablePets")) {
+  if (!isAdminPage()) await storage.idbReady;
+  if (isAdminPage() ? (localStorage.getItem("admin-enable-pets") === "false") : !storage.get("enablePets")) {
     activePet?.destroy();
     activePet = undefined;
     return;
   }
   const selected = selectedPet();
-  const cache = await storage.idbGet("cache");
+  const cache = isAdminPage() ? {} : await storage.idbGet("cache");
   if (!selected || !ownedPets(cache).includes(selected.id)) {
     activePet?.destroy();
     activePet = undefined;
@@ -54,19 +55,21 @@ export async function syncPet() {
   }
   if (activePet?.character === selected.character) return;
   activePet?.destroy();
-  const logoRect = document.querySelector('.virtual-checker-logo').getBoundingClientRect();
+  const logo = document.querySelector('.header .virtual-checker-logo');
+  const logoRect = logo?.getBoundingClientRect();
   activePet = Pet({
     character: selected.character,
     size,
     dock: () => document.querySelector("[data-pet-store]"),
-    persist: `virtual-pet-${selected.id}`,
+    persist: `${isAdminPage() ? 'admin' : 'virtual'}-pet-${selected.id}`,
     hidden: true,
-    position: { x: logoRect.x - (((180 * size) - logoRect.width) / 2), y: logoRect.y - ((180 * size) - logoRect.height) },
+    position: logoRect ? { x: logoRect.x - (((180 * size) - logoRect.width) / 2), y: logoRect.y - ((180 * size) - logoRect.height) } : 'bottom-right',
     zIndex: 9998,
   });
   activePet.on('move', ({ position }) => {
     const header = document.querySelector('.header');
-    const logo = document.querySelector('.virtual-checker-logo');
+    const logo = document.querySelector('.header .virtual-checker-logo');
+    if (!header || !logo) return;
     const headerRect = header.getBoundingClientRect();
     const logoRect = logo.getBoundingClientRect();
     if ((position.x < headerRect.right) && ((position.x + (180 * size)) > headerRect.left) && (position.y < headerRect.bottom) && ((position.y + (180 * size)) > headerRect.top)) activePet.moveTo({
@@ -75,10 +78,10 @@ export async function syncPet() {
     });
   });
   activePet.on('dragstart', () => {
-    document.querySelector('.virtual-checker-logo').classList.add('pet-dragging');
+    document.querySelector('.header .virtual-checker-logo')?.classList.add('pet-dragging');
   });
   activePet.on('dragend', () => {
-    document.querySelector('.virtual-checker-logo').classList.remove('pet-dragging');
+    document.querySelector('.header .virtual-checker-logo')?.classList.remove('pet-dragging');
   });
   play("idle1", true);
   resetIdleTimer();
@@ -96,22 +99,26 @@ export function playMood(mood) {
 export async function renderStore() {
   const store = document.getElementById("pet-store");
   if (!store) return;
-  await storage.idbReady;
-  const cache = (await storage.idbGet("cache")) || {};
+  if (!isAdminPage()) await storage.idbReady;
+  const cache = isAdminPage() ? {} : ((await storage.idbGet("cache")) || {});
   let checks = cache.checksCount || 0;
   let owned = ownedPets(cache);
   store.replaceChildren();
   const checksText = document.createElement("p");
   checksText.className = "checks-text";
-  checksText.innerHTML = `<i class="bi bi-check2-circle"></i> You've got ${checks} Check${checks === 1 ? "" : "s"} available to spend!`;
+  checksText.innerHTML = isAdminPage() ? 'All pets are free for admins.' : `<i class="bi bi-check2-circle"></i> You've got ${checks} Check${checks === 1 ? "" : "s"} available to spend!`;
   store.append(checksText);
   const enablePetsCheckboxGroup = document.createElement("label");
   enablePetsCheckboxGroup.className = "checkboxGroup";
-  enablePetsCheckboxGroup.innerHTML = `<input type="checkbox" id="enable-pets-checkbox" hidden ${storage.get("enablePets") ?? true ? "checked" : ""}><div class="checkbox"></div> Enable Pets`;
+  enablePetsCheckboxGroup.innerHTML = `<input type="checkbox" id="enable-pets-checkbox" hidden ${(isAdminPage() ? localStorage.getItem("admin-enable-pets") !== "false" : (storage.get("enablePets") ?? true)) ? "checked" : ""}><div class="checkbox"></div> Enable Pets`;
   const enablePetsCheckboxInput = enablePetsCheckboxGroup.querySelector("input");
   enablePetsCheckboxInput.addEventListener("change", async () => {
-    storage.set("enablePets", enablePetsCheckboxInput.checked);
-    await auth.syncPush("enablePets");
+    if (isAdminPage()) {
+      localStorage.setItem("admin-enable-pets", String(enablePetsCheckboxInput.checked));
+    } else {
+      storage.set("enablePets", enablePetsCheckboxInput.checked);
+      await auth.syncPush("enablePets");
+    }
     if (!enablePetsCheckboxInput.checked) {
       await activePet?.hide();
       activePet?.destroy();
@@ -126,15 +133,19 @@ export async function renderStore() {
   for (const pet of pets) {
     const item = document.createElement("div");
     item.className = "pet-item";
-    item.innerHTML = `${renderIcon(pet.character, { title: pet.name })}<h5>${pet.name}</h5><p>${pet.cost} Checks</p>`;
+    item.innerHTML = `${renderIcon(pet.character, { title: pet.name })}<h5>${pet.name}</h5><p>${isAdminPage() ? 'Free' : `${pet.cost} Checks`}</p>`;
     const button = document.createElement("button");
     const refresh = () => {
-      button.textContent = (storage.get("pet") === pet.id) ? "Active" : (owned.includes(pet.id) ? "Use Pet" : `Purchase for ${pet.cost} Checks`);
+      button.textContent = (selectedPet()?.id === pet.id) ? "Active" : (owned.includes(pet.id) ? "Use Pet" : `Purchase for ${pet.cost} Checks`);
     };
     button.addEventListener("click", async () => {
       if (owned.includes(pet.id)) {
-        storage.set("pet", pet.id);
-        await auth.syncPush("pet");
+        if (isAdminPage()) {
+          localStorage.setItem("admin-pet", pet.id);
+        } else {
+          storage.set("pet", pet.id);
+          await auth.syncPush("pet");
+        }
         await syncPet();
         renderStore();
         return;
@@ -181,6 +192,13 @@ export async function renderStore() {
     item.append(button);
     grid.append(item);
   }
+  const suggestPet = document.createElement("div");
+  suggestPet.classList = 'pet-item suggest-pet';
+  suggestPet.innerHTML = `<i class="bi bi-plus-lg"></i>`;
+  suggestPet.onclick = () => {
+    ui.suggestionsModal(null, null, 'Pet');
+  };
+  grid.appendChild(suggestPet);
   store.append(grid);
 }
 

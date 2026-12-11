@@ -11,6 +11,7 @@ import storage from "/src/modules/storage.js";
 import * as auth from "/src/modules/auth.js";
 import Element from "/src/modules/element.js";
 import { syncPwaTheme } from "/src/modules/service-worker.js";
+import { initializeAdminCosmetics, isAdminPage } from "/src/modules/admin-cosmetics.js";
 
 let selectedTheme = "";
 const defaultTheme = {
@@ -241,12 +242,12 @@ export async function renderStore() {
   if (!store) return;
   await daily.load().catch(() => null);
   store.innerHTML = "";
-  await storage.idbReady;
-  const cache = (await storage.idbGet("cache")) || {};
-  var initialTheme = storage.get("theme") || "default";
+  if (!isAdminPage()) await storage.idbReady;
+  const cache = isAdminPage() ? {} : ((await storage.idbGet("cache")) || {});
+  var initialTheme = (isAdminPage() ? localStorage.getItem("admin-theme") : storage.get("theme")) || "default";
   var checks = cache?.checksCount || 0;
-  document.querySelector(".controls-container")?.setAttribute('checks', checks);
-  var ownedThemes = cache?.ownedThemes || [];
+  if (!isAdminPage()) document.querySelector(".controls-container")?.setAttribute('checks', checks);
+  var ownedThemes = isAdminPage() ? themes.map(theme => theme[0]) : (cache?.ownedThemes || []);
   if (document.body.getAttribute('data-theme') && !ownedThemes.includes(document.body.getAttribute('data-theme')) && themes.find(theme => theme[0] === document.body.getAttribute('data-theme'))?.[3]) {
     resetTheme();
     ui.toast("Applied theme is not owned.", 2000, "error", "bi bi-exclamation-triangle-fill");
@@ -264,7 +265,7 @@ export async function renderStore() {
   var featuredTheme = themes.filter(t => t[3] && (t[0] !== document.body.getAttribute('data-theme')))[Math.floor(Math.random() * themes.filter(t => t[3] && (t[0] !== document.body.getAttribute('data-theme'))).length)];
   const checksText = document.createElement("p");
   checksText.classList = 'checks-text';
-  checksText.innerHTML = `<i class="bi bi-check2-circle"></i> You've got ${checks} Check${checks == 1 ? '' : 's'} available to spend!`;
+  if (!isAdminPage()) checksText.innerHTML = `<i class="bi bi-check2-circle"></i> You've got ${checks} Check${(checks == 1) ? '' : 's'} available to spend!`;
   store.appendChild(checksText);
   if (featuredTheme) {
     const promo = document.createElement("div");
@@ -297,14 +298,18 @@ export async function renderStore() {
     promoButton.addEventListener("click", async () => {
       if (ownedThemes.includes(featuredTheme[0]) || !featuredTheme[3]) {
         initialTheme = featuredTheme[0];
-        storage.set("theme", featuredTheme[0]);
+        if (isAdminPage()) {
+          localStorage.setItem("admin-theme", featuredTheme[0]);
+        } else {
+          storage.set("theme", featuredTheme[0]);
+        }
         document.body.setAttribute('data-theme', featuredTheme[0]);
         Array.from(store.querySelectorAll('.theme-item.selected')).forEach(el => el.classList.remove('selected'));
         Array.from(store.querySelectorAll(`.theme-item[data-theme="${featuredTheme[0]}"]`)).forEach(el => el.classList.add('selected'));
         Array.from(store.querySelectorAll('.theme-item button')).forEach(btn => {
           btn.textContent = btn.parentElement.classList.contains('selected') ? "Applied" : (ownedThemes.includes(btn.parentElement.getAttribute('data-theme')) ? "Owned" : "Preview");
         });
-        await auth.syncPush("theme")
+        await (isAdminPage() ? Promise.resolve() : auth.syncPush("theme"))
           .catch(error => {
             if (storage.get("developer")) {
               alert(`Error @ themes.js: ${error.message}`);
@@ -321,7 +326,7 @@ export async function renderStore() {
         if (checks >= featuredTheme[3]) {
           ui.modal({
             title: `Purchase ${featuredTheme[1] || featuredTheme[0]} Theme`,
-            body: `<p>Are you sure you want to purchase the ${featuredTheme[1] || featuredTheme[0]} theme for ${featuredTheme[3]} Check${featuredTheme[3] == 1 ? '' : 's'}? You have ${checks} Check${checks == 1 ? '' : 's'} and will have ${checks - featuredTheme[3]} Check${(checks - featuredTheme[3]) == 1 ? '' : 's'} remaining.</p>`,
+            body: `<p>Are you sure you want to purchase the ${featuredTheme[1] || featuredTheme[0]} theme for ${featuredTheme[3]} Check${featuredTheme[3] == 1 ? '' : 's'}? You have ${checks} Check${(checks == 1) ? '' : 's'} and will have ${checks - featuredTheme[3]} Check${(checks - featuredTheme[3]) == 1 ? '' : 's'} remaining.</p>`,
             buttons: [
               {
                 text: 'Cancel',
@@ -390,7 +395,7 @@ export async function renderStore() {
   const animatedThemesGrid = document.createElement("div");
   animatedThemesGrid.classList = 'themes-grid';
   let freeThemesGridText;
-  const themePopularity = (await storage.idbGet("cache"))?.themePopularity || {};
+  const themePopularity = isAdminPage() ? {} : ((await storage.idbGet("cache"))?.themePopularity || {});
   const storeControls = document.createElement("div");
   storeControls.className = "theme-store-controls";
   storeControls.innerHTML = `<div class="theme-store-search"><input type="search" placeholder="Search themes" aria-label="Search themes"><select aria-label="Sort themes"><option value="default">Default</option><option value="price">Price</option><option value="popularity">Popularity</option></select></div><div class="theme-icon-filters"></div>`;
@@ -454,7 +459,7 @@ export async function renderStore() {
     themeItem.setAttribute("data-name", name.toLowerCase());
     themeItem.dataset.icon = String(theme[2] || '').trim();
     if (theme[3]) {
-      themeItem.setAttribute('tooltip', `${checks}/${theme[3]} Check${theme[3] == 1 ? '' : 's'}${theme[4].filter(t => !ownedThemes.includes(t[0])) && theme[4].filter(t => !ownedThemes.includes(t[0])).length ? `. You need: ${theme[4].filter(t => !ownedThemes.includes(t[0])).map(t => themes.find(th => th[0] == t)[1] || t).join(', ')}` : ''}`);
+      if (!isAdminPage()) themeItem.setAttribute('tooltip', `${checks}/${theme[3]} Check${theme[3] == 1 ? '' : 's'}${theme[4].filter(t => !ownedThemes.includes(t[0])) && theme[4].filter(t => !ownedThemes.includes(t[0])).length ? `. You need: ${theme[4].filter(t => !ownedThemes.includes(t[0])).map(t => themes.find(th => th[0] == t)[1] || t).join(', ')}` : ''}`);
       if ((value !== "daily") && theme[7]) {
         themeItem.setAttribute('style', `background: url('https://assets.vssfalcons.com/store/thumb/${theme[0]}.png') center / 100px repeat !important;`);
       } else if (value !== "daily") {
@@ -462,6 +467,10 @@ export async function renderStore() {
       }
     }
     themeItem.innerHTML = `${theme[2] ? `<i class="bi bi-${theme[2]}"></i>` : ''}${theme[5] ? `<i class="bi bi-badge-hd-fill hd"></i>` : ''}${theme[6] ? `<i class="bi bi-stars animated"></i>` : ''}${theme[7] ? `<i class="bi bi-border pattern"></i>` : ''}${theme[8] ? `<i class="bi bi-palette2 colorized"></i>` : ''}${theme[9] ? `<i class="bi bi-volume-up-fill audio"></i>` : ''}${(value === "daily") ? `<i class="bi bi-dice-5 random"></i>` : ''}<h5>${name}</h5><p>${theme[3] ? `${theme[3]} Check${theme[3] == 1 ? '' : 's'}` : 'Free'}</p>${theme[3] ? `<small class="theme-popularity"><i class="bi bi-people-fill"></i> ${themePopularity[value] || 0}</small>` : ''}${theme[4] && theme[4].length ? `<small>Requires: ${theme[4].map(t => themes.find(th => th[0] == t)[1] || t).join(', ')}</small>` : ''}`;
+    if (isAdminPage()) {
+      themeItem.querySelector('p').textContent = 'Free';
+      themeItem.querySelectorAll('small').forEach(element => element.remove());
+    }
     if (value === "daily") daily.addCopyright(themeItem);
     if (value === initialTheme) themeItem.classList.add('selected');
     const themeButton = document.createElement("button");
@@ -489,14 +498,18 @@ export async function renderStore() {
       if (themeItem.classList.contains('selected')) return;
       if (ownedThemes.includes(theme[0]) || !theme[3]) {
         initialTheme = theme[0];
-        storage.set("theme", theme[0]);
+        if (isAdminPage()) {
+          localStorage.setItem("admin-theme", theme[0]);
+        } else {
+          storage.set("theme", theme[0]);
+        }
         document.body.setAttribute('data-theme', theme[0]);
         Array.from(store.querySelectorAll('.theme-item.selected')).forEach(el => el.classList.remove('selected'));
         themeItem.classList.add('selected');
         Array.from(store.querySelectorAll('.theme-item button')).forEach(btn => {
           btn.textContent = btn.parentElement.classList.contains('selected') ? "Applied" : (ownedThemes.includes(btn.parentElement.getAttribute('data-theme')) ? "Owned" : "Preview");
         });
-        await auth.syncPush("theme")
+        await (isAdminPage() ? Promise.resolve() : auth.syncPush("theme"))
           .catch(error => {
             if (storage.get("developer")) {
               alert(`Error @ themes.js: ${error.message}`);
@@ -513,7 +526,7 @@ export async function renderStore() {
         if (checks >= theme[3]) {
           ui.modal({
             title: `Purchase ${name} Theme`,
-            body: `<p>Are you sure you want to purchase the ${name} theme for ${theme[3]} Check${theme[3] == 1 ? '' : 's'}? You have ${checks} Check${checks == 1 ? '' : 's'} and will have ${checks - theme[3]} Check${(checks - theme[3]) == 1 ? '' : 's'} remaining.</p>`,
+            body: `<p>Are you sure you want to purchase the ${name} theme for ${theme[3]} Check${theme[3] == 1 ? '' : 's'}? You have ${checks} Check${(checks == 1) ? '' : 's'} and will have ${checks - theme[3]} Check${(checks - theme[3]) == 1 ? '' : 's'} remaining.</p>`,
             buttons: [
               {
                 text: 'Cancel',
@@ -586,7 +599,9 @@ export async function renderStore() {
   const freeThemesGridSuggestTheme = document.createElement("div");
   freeThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   freeThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  freeThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  freeThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   freeThemesGrid.appendChild(freeThemesGridSuggestTheme);
   store.appendChild(freeThemesGrid);
   const premiumThemesGridText = document.createElement("b");
@@ -595,7 +610,9 @@ export async function renderStore() {
   const premiumThemesGridSuggestTheme = document.createElement("div");
   premiumThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   premiumThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  premiumThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  premiumThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   premiumThemesGrid.appendChild(premiumThemesGridSuggestTheme);
   store.appendChild(premiumThemesGrid);
   const animatedThemesGridText = document.createElement("b");
@@ -604,9 +621,15 @@ export async function renderStore() {
   const animatedThemesGridSuggestTheme = document.createElement("div");
   animatedThemesGridSuggestTheme.classList = 'theme-item suggest-theme';
   animatedThemesGridSuggestTheme.innerHTML = `<i class="bi bi-plus-lg"></i>`;
-  animatedThemesGridSuggestTheme.onclick = ui.suggestionsModal;
+  animatedThemesGridSuggestTheme.onclick = () => {
+    ui.suggestionsModal(null, null, 'Theme');
+  };
   animatedThemesGrid.appendChild(animatedThemesGridSuggestTheme);
   store.appendChild(animatedThemesGrid);
+  if (isAdminPage()) {
+    store.querySelectorAll('.suggest-theme').forEach(element => element.remove());
+    return;
+  }
   const costInfo = document.createElement("ul");
   costInfo.classList = 'cost-info';
   costInfo.innerHTML = `<i class="bi bi-info-circle"></i> Information<li>Checks can be obtained by responding to a question correctly, at any time.</li><li>Checks conversion rate is 1 Check to 1 correct answer.</li><li>Checks may only be obtained on the Virtual Checker platform.</li><li>If your response is marked correct late, you will get your Checks at that time.</li><li>If your response is falsely marked as correct and later marked incorrect, your Checks balance will be deducted from.</li><li>The minimum Checks balance is 0.</li><li>Themes marked as "Free" can be applied without spending any Checks.</li><li>Premium and animated themes require you to spend your available Checks to unlock and use them.</li><li>Themes that have requirements need you to own the specified themes before you can purchase them.</li><li>HD and animated themes may require more resources to run smoothly, and cost more Checks.</li><li>All theme images are licensed Free To Use.</li><li>The cost for themes are based on average student correct answer data.</li><li>Purchased themes are saved to your seat code and are available on multiple devices.</li>`;
@@ -828,13 +851,13 @@ try {
     document.getElementById("theme-selector")?.append(button);
   });
 
-  if (storage.get("theme") == "custom") {
+  if (!isAdminPage() && storage.get("theme") == "custom") {
     // Custom theme
     applyCustomTheme();
     selectedTheme = "";
   } else {
     // Built-in theme
-    const theme = storage.get("theme") || "";
+    const theme = (isAdminPage() ? localStorage.getItem("admin-theme") : storage.get("theme")) || "";
     if (theme === "daily") daily.random();
     document.body.setAttribute("data-theme", theme);
     document.querySelector(".theme-preview")?.setAttribute("data-theme", theme);
@@ -1021,7 +1044,7 @@ try {
     const foundTheme = themes.find(theme => theme[0] === document.body.getAttribute('data-theme'));
     let audio = document.querySelector('audio[data-theme-audio]');
     let control = document.querySelector('[data-theme-audio-control]');
-    if (!foundTheme?.[9] || (storage.get('theme') !== foundTheme[0])) {
+    if (!foundTheme?.[9] || ((isAdminPage() ? localStorage.getItem('admin-theme') : storage.get('theme')) !== foundTheme[0])) {
       audio?.pause();
       audio?.remove();
       control?.remove();
@@ -1044,8 +1067,11 @@ try {
       control.setAttribute('tooltip', audio.paused ? 'Play Theme Audio' : 'Pause Theme Audio');
     };
     control.onclick = async () => {
-      if (audio.paused) await audio.play();
-      else audio.pause();
+      if (audio.paused) {
+        await audio.play();
+      } else {
+        audio.pause();
+      }
     };
     audio.onplay = updateControl;
     audio.onpause = updateControl;
@@ -1057,6 +1083,7 @@ try {
     balloonHueRotate = hueRotationTo("#ACE4E9", getCurrentTheme().accentColor);
   }
 
+  if (isAdminPage()) initializeAdminCosmetics(renderStore);
   daily.initializeControls(document.querySelector(".controls-container"));
 
   const observer = new MutationObserver((mutationsList) => {
@@ -1074,15 +1101,44 @@ try {
   updateBalloonHueRotate();
 
   let lipskys = null;
+  const lipskyPreference = "seasonal-lipskys-enabled";
+
+  function addLipskyToggle(start, icon) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "icon";
+    button.innerHTML = `<i class="bi bi-${icon}"></i>`;
+    function update(enabled) {
+      if (enabled) {
+        if (lipskys === null) start();
+      } else {
+        clearInterval(lipskys);
+        lipskys = null;
+        document.querySelectorAll('[data-seasonal-lipsky]').forEach(element => element.remove());
+      }
+      const label = enabled ? "Stop Lipskys" : "Start Lipskys";
+      button.setAttribute("tooltip", label);
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", String(enabled));
+    }
+    button.addEventListener("click", () => {
+      const enabled = button.getAttribute("aria-pressed") !== "true";
+      localStorage.setItem(lipskyPreference, String(enabled));
+      update(enabled);
+    });
+    document.querySelector(".controls-container")?.appendChild(button);
+    update(localStorage.getItem(lipskyPreference) !== "false");
+  }
 
   if ((new Date().getMonth() === 9) && (new Date().getDate() === 20)) {
-    lipskys = setInterval(() => {
+    const startLipskys = () => lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
 
       const fallingLipsky = document.createElement("img");
       fallingLipsky.className = "star";
+      fallingLipsky.dataset.seasonalLipsky = "";
       fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky.png';
       fallingLipsky.style.width = `${w}px`;
       fallingLipsky.style.position = "fixed";
@@ -1138,17 +1194,9 @@ try {
       }
       requestAnimationFrame(dodgeLoop);
     }, 700);
-    const stopLipsky = document.createElement("button");
-    stopLipsky.className = "icon";
-    stopLipsky.onclick = () => {
-      clearInterval(lipskys);
-      stopLipsky.remove();
-    };
-    stopLipsky.innerHTML = '<i class="bi bi-cake2"></i>';
-    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
-    document.querySelector(".controls-container").appendChild(stopLipsky);
+    addLipskyToggle(startLipskys, "cake2");
   } else if ((Date.now() < new Date(`${new Date().getFullYear()}-12-25`).getTime()) && (Date.now() > new Date(`${new Date().getFullYear()}-12-01`).getTime())) {
-    lipskys = setInterval(() => {
+    const startLipskys = () => lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
@@ -1156,6 +1204,7 @@ try {
       const fallingLipsky = document.createElement("img");
       fallingLipsky.className = "star";
       fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-holidays.png';
+      fallingLipsky.dataset.seasonalLipsky = "";
       fallingLipsky.style.width = `${w}px`;
       fallingLipsky.style.position = "fixed";
       fallingLipsky.style.left = `${startX}px`;
@@ -1210,17 +1259,9 @@ try {
       }
       requestAnimationFrame(dodgeLoop);
     }, 700);
-    const stopLipsky = document.createElement("button");
-    stopLipsky.className = "icon";
-    stopLipsky.onclick = () => {
-      clearInterval(lipskys);
-      stopLipsky.remove();
-    };
-    stopLipsky.innerHTML = '<i class="bi bi-stars"></i>';
-    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
-    document.querySelector(".controls-container").appendChild(stopLipsky);
+    addLipskyToggle(startLipskys, "stars");
   } else if ((Date.now() < new Date(`${new Date().getFullYear()}-10-31`).getTime()) && (Date.now() > new Date(`${new Date().getFullYear()}-10-23`).getTime())) {
-    lipskys = setInterval(() => {
+    const startLipskys = () => lipskys = setInterval(() => {
       const w = [15, 20, 22, 25, 30][Math.floor(Math.random() * 5)];
       const startX = Math.random() * (window.innerWidth - w);
       const duration = 10000 * (window.innerHeight / 1000);
@@ -1228,6 +1269,7 @@ try {
       const fallingLipsky = document.createElement("img");
       fallingLipsky.className = "star";
       fallingLipsky.src = 'https://assets.vssfalcons.com/graphics/lipsky-pumpkin.png';
+      fallingLipsky.dataset.seasonalLipsky = "";
       fallingLipsky.style.width = `${w}px`;
       fallingLipsky.style.position = "fixed";
       fallingLipsky.style.left = `${startX}px`;
@@ -1282,15 +1324,7 @@ try {
       }
       requestAnimationFrame(dodgeLoop);
     }, 700);
-    const stopLipsky = document.createElement("button");
-    stopLipsky.className = "icon";
-    stopLipsky.onclick = () => {
-      clearInterval(lipskys);
-      stopLipsky.remove();
-    };
-    stopLipsky.innerHTML = '<i class="bi bi-stars"></i>';
-    stopLipsky.setAttribute("tooltip", "Stop Lipskys");
-    document.querySelector(".controls-container").appendChild(stopLipsky);
+    addLipskyToggle(startLipskys, "stars");
   }
 
   let typed = '';
