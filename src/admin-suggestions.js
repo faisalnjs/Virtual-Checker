@@ -100,7 +100,17 @@ function suggestionCard(record) {
 
 function render() {
   list.replaceChildren();
-  const filtered = suggestions.filter(item => String(item.seatCode).includes(seatFilter.value.trim()) && (!platformFilter.value || (item.platform === platformFilter.value)) && (!responseFilter.value || ((responseFilter.value === 'answered') ? item.messages?.some(message => message.author === 'admin') : !item.messages?.some(message => message.author === 'admin'))));
+  const filtered = suggestions.filter(item => {
+    const messages = Array.isArray(item.messages) ? item.messages : [];
+    const hasAdminReply = messages.some(message => message.author === 'admin') || (!messages.length && Boolean(item.response));
+    const lastAuthor = messages.length ? messages[messages.length - 1].author : (item.response ? 'admin' : 'student');
+    const matchesStatus = !responseFilter.value ||
+      (responseFilter.value === 'answered' && hasAdminReply) ||
+      (responseFilter.value === 'unanswered' && !hasAdminReply) ||
+      (responseFilter.value === 'needs-reply' && lastAuthor !== 'admin');
+    return String(item.seatCode).includes(seatFilter.value.trim()) &&
+      (!platformFilter.value || item.platform === platformFilter.value) && matchesStatus;
+  });
   document.getElementById('suggestions-count').textContent = `${filtered.length} suggestion${(filtered.length === 1) ? '' : 's'}`;
   if (!filtered.length) {
     const empty = document.createElement('p');
