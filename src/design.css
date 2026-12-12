@@ -48,14 +48,14 @@ body:has(> video) {
 
 body {
   min-height: 100%;
-  padding: 50px 7.5% 125px 7.5%;
+  padding: min(50px, 7.5%) 7.5% min(125px, 20%) 7.5%;
   color: var(--text-color);
   background-color: var(--background-color);
   font:
     16px "Figtree",
     sans-serif;
   line-height: 1.5;
-  gap: 50px !important;
+  gap: min(50px, 5vh) !important;
 }
 
 body[data-theme] {
@@ -69,7 +69,8 @@ body.enable-transitions {
   --easing: cubic-bezier(0.32, 0, 0.67, 0);
 }
 
-body:has(.header) > *:not([id]):not(.header):not(.checker):not(.controls-container):not(.loader):not(dialog) {
+body:has(.header)
+  > *:not([id]):not(.header):not(.checker):not(.controls-container):not(.loader):not(dialog) {
   position: fixed;
 }
 
@@ -283,13 +284,17 @@ button[data-theme] {
   color: var(--logo-color);
   border: 1px dashed transparent;
   padding: 0;
-  transition: border-color 100ms ease, padding 100ms ease;
+  transition:
+    border-color 100ms ease,
+    padding 100ms ease;
 }
 
 .virtual-checker-logo.pet-dragging {
   border-color: var(--surface-color);
   padding: 5px;
-  transition: border-color 100ms ease, padding 100ms ease;
+  transition:
+    border-color 100ms ease,
+    padding 100ms ease;
 }
 
 .code-input {
@@ -562,6 +567,33 @@ div.ML__keyboard {
 
   [data-toggle-layout] {
     display: none;
+  }
+
+  .checker > [square] {
+    position: relative !important;
+    top: unset;
+    left: unset;
+    right: unset;
+    bottom: unset;
+  }
+
+  .row:has(> .insert-row) {
+    flex-direction: column;
+  }
+
+  .row:has(> .insert-row) button.icon {
+    border-radius: 0.5rem;
+  }
+
+  .header {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .header .info {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
   }
 }
 
