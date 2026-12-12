@@ -709,7 +709,8 @@ label:has(i) {
   flex-shrink: 0;
 }
 
-#suggestions-grid {
+#suggestions-grid,
+#bug-reports-grid {
   grid-template-columns: 1fr;
 }
 
@@ -724,7 +725,8 @@ label:has(i) {
   margin-left: calc(-1 * ((100vw - min(100%, 900px)) / 2.5));
 }
 
-.excalidraw, .excalidraw * {
+.excalidraw,
+.excalidraw * {
   --color-surface-high: var(--surface-color) !important;
   --color-surface-mid: var(--surface-color) !important;
   --color-surface-low: var(--surface-color) !important;
@@ -794,7 +796,7 @@ label:has(i) {
   background: var(--color-slider-track) !important;
 }
 
-.excalidraw .range-input::-webkit-slider-thumb ,
+.excalidraw .range-input::-webkit-slider-thumb,
 .excalidraw .range-input::-moz-range-thumb {
   background: var(--accent-color) !important;
 }
