@@ -749,9 +749,10 @@ export function showBirthday(birthday) {
       risingBalloon.style.left = `${startX}px`;
       risingBalloon.style.top = `100vh`;
       risingBalloon.style.filter = `hue-rotate(${balloonHueRotate}deg)`;
+      risingBalloon.style.pointerEvents = "auto";
       document.body.append(risingBalloon);
 
-      risingBalloon.animate(
+      const rise = risingBalloon.animate(
         [
           { transform: "translateY(0)" },
           { transform: `translateY(-${window.innerHeight + 30}px)` },
@@ -762,14 +763,36 @@ export function showBirthday(birthday) {
         }
       );
 
-      setTimeout(() => risingBalloon.remove(), duration);
-
       let mouseX = window.innerWidth / 2;
       let mouseY = window.innerHeight / 2;
+      let popped = false;
 
-      window.addEventListener("pointermove", ev => {
+      function trackPointer(ev) {
         mouseX = ev.clientX;
         mouseY = ev.clientY;
+      }
+      window.addEventListener("pointermove", trackPointer);
+
+      function removeBalloon() {
+        window.removeEventListener("pointermove", trackPointer);
+        risingBalloon.remove();
+      }
+      const removal = setTimeout(removeBalloon, duration);
+      risingBalloon.addEventListener("click", () => {
+        if (popped) return;
+        popped = true;
+        clearTimeout(removal);
+        window.removeEventListener("pointermove", trackPointer);
+        const top = risingBalloon.getBoundingClientRect().top;
+        rise.cancel();
+        risingBalloon.style.top = `${top}px`;
+        risingBalloon.style.pointerEvents = "none";
+        risingBalloon.src = 'https://assets.vssfalcons.com/graphics/balloon-popped.png';
+        const fall = risingBalloon.animate(
+          [{ transform: "translateY(0)" }, { transform: `translateY(${Math.max(0, window.innerHeight - top) + w * 2}px)` }],
+          { duration: Math.max(300, (window.innerHeight - top) * 3), easing: "ease-in" }
+        );
+        fall.onfinish = removeBalloon;
       });
 
       const dodgeRadius = 100;
@@ -777,6 +800,7 @@ export function showBirthday(birthday) {
       const startTime = performance.now();
 
       function dodgeLoop() {
+        if (popped) return;
         const elapsed = performance.now() - startTime;
         const progress = Math.min(elapsed / duration, 1);
         const starY = window.innerHeight - progress * (window.innerHeight + 30);
