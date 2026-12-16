@@ -237,6 +237,14 @@ export function initializeThemeEditor() {
   });
 }
 
+function addThemeCopyright(parent, theme) {
+  if ((typeof theme[10] !== "string") || !theme[10].trim()) return;
+  const copyright = document.createElement("small");
+  copyright.className = "theme-copyright";
+  copyright.textContent = theme[10];
+  parent.appendChild(copyright);
+}
+
 export async function renderStore() {
   const store = document.querySelector(`[data-modal-page="store"]`);
   if (!store) return;
@@ -276,6 +284,7 @@ export async function renderStore() {
     promoInner.innerHTML = `<i class="bi bi-${featuredTheme[2] || 'backpack'}"></i>${featuredTheme[1] || featuredTheme[0]}<i class="bi bi-${featuredTheme[2] || 'backpack'}"></i>`;
     promo.appendChild(promoInner);
     if (featuredTheme[0] === "daily") daily.addCopyright(promo);
+    else addThemeCopyright(promo, featuredTheme);
     const promoButton = document.createElement("button");
     promoButton.textContent = ownedThemes.includes(featuredTheme[0]) ? "Owned" : "Preview Theme";
     promoButton.addEventListener("mouseover", () => {
@@ -472,6 +481,7 @@ export async function renderStore() {
       themeItem.querySelectorAll('small').forEach(element => element.remove());
     }
     if (value === "daily") daily.addCopyright(themeItem);
+    else addThemeCopyright(themeItem, theme);
     if (value === initialTheme) themeItem.classList.add('selected');
     const themeButton = document.createElement("button");
     themeButton.textContent = (value === initialTheme) ? "Applied" : (ownedThemes.includes(theme[0]) ? "Owned" : "Preview");

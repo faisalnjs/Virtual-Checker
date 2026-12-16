@@ -1376,6 +1376,17 @@ body:has(.topbar) .checker.horizontal .column:last-child {
   margin-bottom: 5px;
 }
 
+[data-modal-page="store"] .themes-grid .theme-item small.theme-copyright,
+[data-modal-page="store"] .promo small.theme-copyright {
+  color: #ffffff;
+  background: #000c;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-shadow: none;
+}
+
 [data-modal-page="store"] .themes-grid .theme-item:not(:has(small)) p {
   margin-bottom: 5px;
 }

@@ -1264,6 +1264,10 @@ body[data-theme="dune-2"] .header > .virtual-checker-logo {
   background: url(https://assets.vssfalcons.com/store/backdrop/gta-vi.png) !important;
 }
 
+[data-theme="fortnite-winterfest"] {
+  background: url(https://assets.vssfalcons.com/store/backdrop/fortnite-winterfest.png) !important;
+}
+
 /* Animated Themes */
 
 [data-theme="waterfall"] {

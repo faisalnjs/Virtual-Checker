@@ -1,0 +1,254 @@
+.virtual-wrapped {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--background-color);
+  color: var(--text-color);
+  opacity: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+
+.virtual-wrapped.active {
+  opacity: 1;
+}
+
+.virtual-wrapped-content {
+  width: min(100%, 42rem);
+  max-height: calc(100dvh - 3rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.virtual-wrapped-content:has(.virtual-wrapped-overview:not([hidden])) {
+  width: 100%;
+  height: 100%;
+}
+
+.virtual-wrapped-card {
+  min-height: 0;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border-radius: 1.5rem;
+  background: var(--surface-color);
+  text-align: center;
+  position: relative;
+  overflow-y: auto;
+  transition: 0.5s all;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.virtual-wrapped-card:has(.virtual-wrapped-overview:not([hidden])) {
+  background: transparent;
+  padding: 0px;
+  transition: 0.5s all;
+}
+
+.virtual-wrapped-card:has(.virtual-wrapped-overview:not([hidden])) .virtual-wrapped-slide {
+  height: 100%;
+  width: 100%;
+}
+
+.virtual-wrapped-card:has(.virtual-wrapped-overview:not([hidden]))
+  .virtual-wrapped-slide
+  .virtual-wrapped-count,
+.virtual-wrapped-card:has(.virtual-wrapped-overview:not([hidden])) .virtual-wrapped-slide h2 {
+  display: none;
+}
+
+.virtual-wrapped-card * {
+  background: transparent;
+}
+
+.virtual-wrapped-overview:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(min(100%, 10rem), 1fr));
+  gap: 0.5rem;
+  height: 100%;
+}
+
+.virtual-wrapped-overview > div {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: 0.5rem;
+}
+
+.virtual-wrapped-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.virtual-wrapped-backdrop span {
+  position: absolute;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  line-height: 1;
+}
+
+.virtual-wrapped-backdrop span:nth-child(1) {
+  left: 7%;
+  top: 16%;
+  transform: rotate(-20deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(2) {
+  right: 8%;
+  top: 5%;
+  transform: rotate(18deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(3) {
+  left: 37%;
+  top: 16%;
+  transform: rotate(-12deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(4) {
+  left: 12%;
+  bottom: 14%;
+  transform: rotate(14deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(5) {
+  right: 4%;
+  bottom: 7%;
+  transform: rotate(-16deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(6) {
+  left: 20%;
+  top: 30%;
+  transform: rotate(10deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(7) {
+  right: 25%;
+  top: 18%;
+  transform: rotate(-8deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(8) {
+  left: 32%;
+  bottom: 25%;
+  transform: rotate(12deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(9) {
+  right: 25%;
+  bottom: 30%;
+  transform: rotate(-10deg);
+}
+
+.virtual-wrapped-backdrop span:nth-child(10) {
+  left: 50%;
+  bottom: 10%;
+  transform: rotate(5deg);
+}
+
+.virtual-wrapped-backdrop svg {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+}
+
+.virtual-wrapped-overview > div > :not(.virtual-wrapped-backdrop) {
+  position: relative;
+}
+
+.virtual-wrapped-card .virtual-wrapped-overview strong {
+  margin: 0 0 -0.5rem 0;
+  font-size: clamp(3rem, 3vw, 1.5rem);
+}
+
+.virtual-wrapped-card .virtual-wrapped-overview strong:has(+ small) {
+  margin-bottom: 0.25rem;
+}
+
+.virtual-wrapped-overview small {
+  display: block;
+}
+
+.virtual-wrapped-card {
+  opacity: 1;
+  transition: opacity 0.5s ease-in-out;
+}
+
+.virtual-wrapped-progress {
+  height: 0.3rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--text-color) 20%, transparent);
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.virtual-wrapped-progress-fill {
+  height: 100%;
+  background: var(--text-color);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.virtual-wrapped-card.fading {
+  opacity: 0;
+}
+
+.virtual-wrapped-card strong {
+  display: block;
+  margin: 1rem 0;
+  font-size: clamp(2rem, 7vw, 4rem);
+  overflow-wrap: anywhere;
+}
+
+.virtual-wrapped-card [hidden] {
+  display: none;
+}
+
+.virtual-wrapped-count {
+  opacity: 0.7;
+}
+
+.virtual-wrapped-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  width: 100%;
+  background: transparent;
+}
+
+.virtual-wrapped-card .virtual-wrapped-overview > div {
+  background: var(--surface-color);
+}
+
+@media screen and (max-width: 600px) {
+  .virtual-wrapped-content {
+    height: 100%;
+  }
+
+  .virtual-wrapped-card strong,
+  .virtual-wrapped-card .virtual-wrapped-overview strong {
+    font-size: clamp(1.5rem, 7vw, 3rem);
+  }
+
+  .virtual-wrapped-overview:not([hidden]) {
+    grid-template-columns: repeat(1, minmax(min(100%, 10rem), 1fr));
+    overflow-y: scroll;
+    height: unset;
+  }
+}
