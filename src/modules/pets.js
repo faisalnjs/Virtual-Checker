@@ -29,6 +29,11 @@ function selectedPet() {
   return pets.find(pet => pet.id === (isAdminPage() ? localStorage.getItem("admin-pet") : storage.get("pet")));
 }
 
+export function renderSelectedPetIcon() {
+  const pet = selectedPet();
+  return pet ? renderIcon(pet.character, { title: pet.name }) : null;
+}
+
 function play(name, loop = false) {
   activePet?.play(name, { loop }).catch(() => null);
 }

@@ -6,6 +6,7 @@ import * as auth from "/src/modules/auth.js";
 import Element from "/src/modules/element.js";
 import extendedSchedule from "/src/periods/extendedSchedule.json";
 import * as themes from "/src/themes/themes.js";
+import { maybeShowWrapped } from "/src/modules/virtual-wrapped.js";
 import * as pets from "/src/modules/pets.js";
 
 import { autocomplete, uniqueSymbols } from "/src/symbols/symbols.js";
@@ -538,6 +539,7 @@ try {
     segmentsArray = bulkLoad.segments;
     questionsArray = bulkLoad.questions;
     themes.showBirthday(bulkLoad.birthday);
+    maybeShowWrapped();
     const course = courses.find(c => JSON.parse(c.periods).includes(Number(code.slice(0, 1))));
     if (course) {
       ui.view();
