@@ -1,5 +1,7 @@
 import * as ui from "/src/modules/ui.js";
 import symbols from "./symbols.json";
+import storage from "/src/modules/storage.js";
+import * as auth from "/src/modules/auth.js";
 import Element from "/src/modules/element.js";
 
 class Autocomplete {
@@ -91,19 +93,82 @@ document.addEventListener('focusin', (event) => {
   };
 });
 
+let replacementIndex = null;
+const defaultSymbols = Object.values(symbols);
+const symbolButtons = document.querySelectorAll("[data-insert-symbol]");
+
+function selectedSymbol(index) {
+  const custom = storage.get("customSymbols");
+  const value = custom && (typeof custom === "object") && !Array.isArray(custom) ? custom[index] : null;
+  return uniqueSymbols.includes(value) ? value : defaultSymbols[index];
+}
+
+function refreshSymbolButtons() {
+  symbolButtons.forEach(button => {
+    const symbol = selectedSymbol(button.getAttribute("data-insert-symbol"));
+    button.textContent = symbol;
+    const keys = Object.entries(symbols).filter(([, value]) => value === symbol).map(([key]) => key);
+    button.setAttribute("tooltip", keys.join(", "));
+  });
+}
+
+window.addEventListener("custom-symbols-updated", refreshSymbolButtons);
+refreshSymbolButtons();
+
+const symbolsDialog = document.querySelector('dialog[data-modal-page="symbols"]');
+symbolsDialog?.addEventListener("triggerclose", () => { replacementIndex = null; });
+symbolsDialog?.addEventListener("close", () => { replacementIndex = null; });
+
+function replaceSymbol(index, symbol) {
+  const existing = storage.get("customSymbols");
+  const custom = existing && (typeof existing === "object") && !Array.isArray(existing) ? { ...existing } : {};
+  if (symbol === defaultSymbols[index]) {
+    delete custom[index];
+  } else {
+    custom[index] = symbol;
+  }
+  storage.set("customSymbols", custom);
+  refreshSymbolButtons();
+  if (storage.get("code") && storage.get("password")) auth.syncPush("customSymbols");
+  if (symbolsDialog.querySelector("h2")) symbolsDialog.querySelector("h2").textContent = 'Symbols';
+}
+
 // Insert symbol by index
 document.querySelectorAll("[data-insert-symbol]").forEach((button) => {
   const index = button.getAttribute("data-insert-symbol");
-  const symbol = Object.values(symbols)[index];
-  button.innerHTML = symbol;
-  const keys = [];
-  Object.entries(symbols).forEach(([key, value]) => {
-    if (value == symbol) {
-      keys.push(key);
-    }
+  let holdTimer;
+  let pointer;
+  let held = false;
+  const cancelHold = () => {
+    clearTimeout(holdTimer);
+    pointer = null;
+  };
+  button.addEventListener("pointerdown", event => {
+    if ((event.pointerType === "mouse") && (event.button !== 0)) return;
+    held = false;
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      if (!pointer) return;
+      held = true;
+      replacementIndex = index;
+      ui.view("symbols");
+      if (symbolsDialog.querySelector("h2")) symbolsDialog.querySelector("h2").textContent = `Swap ${selectedSymbol(index)}`;
+    }, 1000);
   });
-  button.setAttribute("tooltip", keys.join(", "));
+  button.addEventListener("pointermove", event => {
+    if (pointer && (event.pointerId === pointer.id) && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 10) cancelHold();
+  });
+  button.addEventListener("pointerup", cancelHold);
+  button.addEventListener("pointercancel", cancelHold);
+  button.addEventListener("pointerleave", cancelHold);
+  button.addEventListener("contextmenu", event => event.preventDefault());
   button.addEventListener("click", () => {
+    if (held) {
+      held = false;
+      return;
+    }
+    const symbol = selectedSymbol(index);
     var answerMode = document.querySelector('#answer-mode-selector [aria-selected="true"]').getAttribute("data-value");
     if (currentFocusedInput && document.querySelector(`[data-answer-mode="${answerMode}"]`).contains(currentFocusedInput)) {
       insert(symbol, currentFocusedInput);
@@ -122,6 +187,13 @@ if (document.querySelector(".symbols-grid")) {
   uniqueSymbols.forEach((symbol) => {
     const button = new Element("button", symbol, {
       click: () => {
+        if (replacementIndex !== null) {
+          const index = replacementIndex;
+          replacementIndex = null;
+          replaceSymbol(index, symbol);
+          ui.view("");
+          return;
+        }
         // Close the modal
         ui.view("");
         // Insert symbol
@@ -154,6 +226,10 @@ if (document.querySelector(".symbols-grid")) {
   for (let i = 0; i < emptySpaces; i++) {
     document.querySelector(".symbols-grid").append(document.createElement("div"));
   }
+
+  // Add hold to swap symbol text
+  const holdText = new Element("p", "Hold down a symbol on the insert row to swap the symbol with another.").element;
+  document.querySelector(".symbols-grid").parentElement.append(holdText);
 
   // Add suggest symbols button
   const suggestButton = new Element("button", "Suggest Symbol", {

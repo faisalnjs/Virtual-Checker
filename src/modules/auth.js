@@ -217,6 +217,12 @@ export async function sync(hideWelcome = true, returnFunction = null) {
                 var password = storage.get("password");
                 const notifications = Array.isArray(r.notifications) ? r.notifications : [];
                 const settings = (r.settings && (typeof r.settings === "object") && !Array.isArray(r.settings)) ? r.settings : {};
+                if (settings.customSymbols && (typeof settings.customSymbols === "object") && !Array.isArray(settings.customSymbols)) {
+                    storage.set("customSymbols", settings.customSymbols);
+                } else {
+                    storage.delete("customSymbols");
+                }
+                window.dispatchEvent(new Event("custom-symbols-updated"));
                 if (!hideWelcome) ui.toast("Welcome back!", 3000, "success", "bi bi-key");
                 ui.setNotifications(notifications);
                 if (notifications.length > 0) ui.toast(`You have ${notifications.length} unread notification${(notifications.length === 1) ? '' : 's'}.`, 5000, 'info', 'bi bi-bell-fill');
