@@ -177,6 +177,20 @@ dialog > button[data-my-suggestions] {
   text-align: unset;
 }
 
+[data-modal-page="feedback"] > button {
+  text-align: left;
+}
+
+[data-feedback-hub].unread::after {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.5rem;
+  border-radius: 50%;
+  background: var(--error-color);
+}
+
 dialog[data-modal-page="settings"] button:not(.icon) {
   display: flex;
   align-items: center;
@@ -185,6 +199,11 @@ dialog[data-modal-page="settings"] button:not(.icon) {
 
 dialog[data-modal-page="settings"] > * button:not(.icon) {
   justify-content: center;
+}
+
+dialog[data-modal-page="settings"] .row > button:not(.icon) {
+  justify-content: left;
+  width: 100%;
 }
 
 div.modeless {

@@ -109,6 +109,13 @@ function updateBadge(count) {
     button.setAttribute('aria-label', count ? `My Suggestions, ${count} unread replies` : 'My Suggestions');
     button.setAttribute('tooltip', count ? `My Suggestions (${count} unread)` : 'My Suggestions');
   });
+  const hub = document.querySelector('[data-feedback-hub]');
+  if (hub) {
+    hub.dataset.suggestionUnread = String(count);
+    const total = count + Number(hub.dataset.bugUnread || 0);
+    hub.classList.toggle('unread', total > 0);
+    hub.querySelector('span').textContent = total ? `Feedback (${total} unread)` : 'Feedback';
+  }
 }
 function renderHistory() {
   if (!dialog?.open) return;

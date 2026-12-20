@@ -33,6 +33,13 @@ function updateBadge(count) {
     button.setAttribute('aria-label', count ? `My Bug Reports, ${count} unread replies` : 'My Bug Reports');
     button.setAttribute('tooltip', count ? `My Bug Reports (${count} unread)` : 'My Bug Reports');
   });
+  const hub = document.querySelector('[data-feedback-hub]');
+  if (hub) {
+    hub.dataset.bugUnread = String(count);
+    const total = count + Number(hub.dataset.suggestionUnread || 0);
+    hub.classList.toggle('unread', total > 0);
+    hub.querySelector('span').textContent = total ? `Feedback (${total} unread)` : 'Feedback';
+  }
 }
 
 function reportCard(report) {

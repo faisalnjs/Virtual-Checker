@@ -372,17 +372,25 @@
     <button data-modal-view="settings/code"><i class="bi bi-key"></i>Seat Code</button>
     <button data-modal-view="settings/birthday"><i class="bi bi-cake2"></i>Birthday</button>
     <button data-modal-view="store"><i class="bi bi-shop-window"></i>Theme Store</button>
+    <button data-modal-view="pets"><i class="bi bi-emoji-smile"></i>Pet Store</button>
     <button data-modal-view="settings/keybinds"><i class="bi bi-keyboard"></i>Keyboard Shortcuts</button>
     <button data-modal-view="settings/reset"><i class="bi bi-arrow-counterclockwise"></i>Reset</button>
     <button data-modal-view="settings/credits"><i class="bi bi-people"></i>Credits</button>
     <button data-sync><i class="bi bi-cloud-arrow-down"></i>Manual Sync</button>
     <button data-welcome><i class="bi bi-stars"></i>Welcome Intro</button>
     <button data-virtual-wrapped hidden><i class="bi bi-stars"></i>Virtual Wrapped</button>
-    <button data-report-bug><i class="bi bi-bug"></i>Report Bug</button>
-    <button data-my-bug-reports><i class="bi bi-bug"></i>My Bug Reports</button>
-    <button data-suggestions><i class="bi bi-chat-left-quote"></i>Make Suggestion</button>
-    <button data-my-suggestions><i class="bi bi-chat-left-quote"></i>My Suggestions</button>
+    <button data-modal-view="settings/feedback" data-feedback-hub><i class="bi bi-chat-left-text"></i><span>Feedback</span></button>
     <button data-logout><i class="bi bi-box-arrow-right"></i>Log Out</button>
+    <div data-modal-page="feedback" data-page-title="Feedback">
+      <div class="row">
+        <button data-suggestions><i class="bi bi-chat-left-quote"></i>Make Suggestion</button>
+        <button data-my-suggestions><i class="bi bi-chat-left-quote"></i>My Suggestions</button>
+      </div>
+      <div class="row">
+        <button data-report-bug><i class="bi bi-bug"></i>Report Bug</button>
+        <button data-my-bug-reports><i class="bi bi-bug"></i>My Bug Reports</button>
+      </div>
+    </div>
     <div data-modal-page="code" data-page-title="Seat Code">
       <input type="text" inputmode="numeric" placeholder="000" maxlength="3" class="code-input" />
       <button data-modal-view="settings/code/help"><i class="bi bi-question-circle"></i>Need help?</button>
