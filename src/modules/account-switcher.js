@@ -7,7 +7,7 @@ let dialog = null;
 let busy = false;
 let linked = [];
 const identity = () => JSON.stringify([storage.get('code'), storage.get('password')]);
-const validSeatCode = seatCode => /^[1-9][0-6][0-5]$/.test(String(seatCode || ''));
+const validSeatCode = seatCode => /^[1-9][0-9][0-9]$/.test(String(seatCode || ''));
 const validAccounts = value => Array.isArray(value) ? value.filter(account => account && validSeatCode(account.seatCode)) : [];
 
 function accounts() {
@@ -36,8 +36,41 @@ function signInAgain() {
   ui.view('settings/code', true);
 }
 
-async function switchAccount(seatCode, password) {
+async function switchAccount(seatCode, password, confirmReserved = false) {
   const original = identity();
+  if (confirmReserved && !linked.some(account => String(account.seatCode) === String(seatCode)) && !/^[1-9][1-6][1-5]$/.test(String(seatCode))) {
+    const hiddenDialogs = [...document.querySelectorAll('dialog[open]')].map(element => ({
+      element, visibility: element.style.visibility, inert: element.inert,
+    }));
+    hiddenDialogs.forEach(({ element }) => {
+      element.style.visibility = 'hidden';
+      element.inert = true;
+    });
+    let confirmed;
+    try {
+    confirmed = await new Promise(resolve => {
+      let accepted = false;
+      const confirmation = ui.modal({
+        title: 'Reserved Seat Code',
+        body: '<p>An invalid seat code was entered. Are you sure you want to use this code?</p>',
+        buttons: [
+          { text: 'Back', class: 'cancel-button', close: true },
+          { text: `Use ${seatCode}`, class: 'submit-button', close: true, onclick: () => { accepted = true; } },
+        ],
+      });
+      confirmation.addEventListener('close', () => resolve(accepted), { once: true });
+      confirmation.querySelector('.submit-button')?.focus();
+    });
+    } finally {
+      hiddenDialogs.forEach(({ element, visibility, inert }) => {
+        element.style.visibility = visibility;
+        element.inert = inert;
+      });
+    }
+    if (!confirmed) return false;
+    if (identity() !== original) throw new Error('The active account changed. Open Seat Code Switcher again.');
+  }
+  ui.toast('Authenticating...', 2000, 'info', 'bi bi-key');
   const result = await auth.authenticateAccountSwitch(seatCode, password);
   if (!result?.current || !result?.account || !validSeatCode(result.current.seatCode) || !validSeatCode(result.account.seatCode)) {
     throw new Error('The seat code switcher returned an invalid account. Refresh and try again.');
@@ -64,56 +97,67 @@ async function switchAccount(seatCode, password) {
   window.location.replace(url.href);
 }
 
-function addAccount(seat = '', message = '') {
-  dialog?.close();
-  const form = ui.modal({
-    title: seat ? 'Authenticate Account' : 'Add Seat Code',
-    body: '<p>Linked seat codes and purchased themes are shared across Virtual Checker and Virtual Clicker.</p><p class="account-switch-status" role="status"></p>',
-    inputs: [
-      { type: 'text', label: 'Seat code', defaultValue: seat },
-      { type: 'password', label: 'Password' },
-    ],
-    buttons: [
-      { text: 'Back', close: false, onclick: () => { if (!busy) { form.close(); openAccountSwitcher(); } } },
-      {
-        text: 'Add and switch', class: 'account-switch-submit', close: false, onclick: async () => {
-          if (busy) return;
-          const [code, password] = form.querySelectorAll('.dialog-input');
-          if (!/^[1-9][0-6][0-5]$/.test(code.value) || !password.value) {
-            status.textContent = 'Enter a valid three-digit seat code and password.';
-            return;
-          }
-          busy = true;
-          submit.disabled = true;
-          status.textContent = 'Authenticating...';
-          try {
-            await switchAccount(code.value, password.value);
-            status.textContent = '';
-          } catch (error) {
-            status.textContent = error.message;
-            if (error.account === 'current') {
-              form.close();
-              signInAgain();
-            }
-          } finally {
-            busy = false;
-            submit.disabled = false;
-          }
-        }
-      },
-    ],
-  });
-  const status = form.querySelector('.account-switch-status');
-  const submit = form.querySelector('.account-switch-submit');
-  const code = form.querySelector('.dialog-input');
-  code.inputMode = 'numeric';
-  code.maxLength = 3;
-  code.autocomplete = 'username';
-  form.querySelector('input[type="password"]').autocomplete = 'current-password';
-  code.addEventListener('input', () => { code.value = code.value.replace(/[^0-9]/g, '').slice(0, 3); });
-  status.textContent = message;
+let addingAccount = false;
+
+export function isAddingAccount() {
+  return addingAccount;
 }
 
+function addAccount(seat = '', message = '') {
+  dialog?.close();
+  addingAccount = true;
+  ui.view('settings/code', true);
+  const input = document.querySelector('.code-input');
+  const section = document.querySelector('[data-link-account]');
+  const password = document.getElementById('link-seat-password');
+  input.value = seat;
+  password.value = '';
+  section.hidden = false;
+  if (message) ui.toast(message, 5000, 'error', 'bi bi-exclamation-triangle-fill');
+  const settings = document.querySelector('dialog[data-modal-page="settings"]');
+  function resetAddingAccount() {
+    addingAccount = false;
+    section.hidden = true;
+    password.value = '';
+    settings.removeEventListener('close', resetAddingAccount);
+    settings.removeEventListener('view', resetAddingAccount);
+  }
+  settings.addEventListener('close', resetAddingAccount);
+  settings.addEventListener('view', resetAddingAccount);
+  input.focus();
+}
+
+export async function submitAddedAccount(seat) {
+  if (!addingAccount || busy) return;
+  const password = document.getElementById('link-seat-password');
+  if (!validSeatCode(seat) || !password.value) {
+    ui.toast('Enter a valid three-digit seat code and password.', 5000, 'error', 'bi bi-exclamation-triangle-fill');
+    return;
+  }
+  busy = true;
+  const submit = document.querySelector('.save-code-button, #save-code-button');
+  submit.disabled = true;
+  let cancelled = false;
+  try {
+    cancelled = (await switchAccount(seat, password.value, true)) === false;
+  } catch (error) {
+    ui.toast(error.message, 5000, 'error', 'bi bi-exclamation-triangle-fill');
+    if (error.account === 'current') {
+      addingAccount = false;
+      ui.view('');
+      signInAgain();
+    }
+  } finally {
+    busy = false;
+    submit.disabled = false;
+  }
+  if (cancelled) {
+    const settings = document.querySelector('dialog[data-modal-page="settings"]');
+    if (settings?.open) settings.close();
+    addingAccount = false;
+    await openAccountSwitcher();
+  }
+}
 function renderAccounts() {
   const list = dialog.querySelector('.account-switch-list');
   list.replaceChildren();

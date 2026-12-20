@@ -480,12 +480,12 @@ document.querySelector('[refresh-live-drawing-saved-sessions]')?.addEventListene
     ui.toast('Saved sessions refreshed.', 3000, 'success', 'bi bi-check-lg');
 });
 
-function syncLiveDrawingPeriod() {
-    const period = document.querySelector(".period-input").value;
-    document.querySelectorAll('[data-period]').forEach(sessions => {
-        sessions.style.display = (sessions.getAttribute('data-period') === period) ? 'grid' : 'none';
-    });
-}
+// function syncLiveDrawingPeriod() {
+//     const period = document.querySelector(".period-input").value;
+//     document.querySelectorAll('[data-period]').forEach(sessions => {
+//         sessions.style.display = (sessions.getAttribute('data-period') === period) ? 'grid' : 'none';
+//     });
+// }
 
 export async function close(err = null, retry = false) {
     stopLiveDrawingsButton?.setAttribute('hidden', '');

@@ -3,6 +3,7 @@
 import * as ui from "/src/modules/ui.js";
 import storage from "/src/modules/storage.js";
 import * as auth from "/src/modules/auth.js";
+import { isAddingAccount, submitAddedAccount } from "/src/modules/account-switcher.js";
 import Element from "/src/modules/element.js";
 import extendedSchedule from "/src/periods/extendedSchedule.json";
 import * as themes from "/src/themes/themes.js";
@@ -151,7 +152,7 @@ try {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     // Test for valid seat code
-    const regex = /^[1-9][0-6][0-5]$/;
+    const regex = /^[1-9][0-9][0-9]$/;
     if (regex.test(code)) {
       // Update seat code
       storage.set("code", code);
@@ -466,10 +467,14 @@ try {
   // Save seat code
   async function saveCode() {
     const input = document.querySelector(".code-input").value;
+    if (isAddingAccount()) {
+      await submitAddedAccount(input);
+      return;
+    }
     // Tests for valid seat code
-    const regex = /^[1-9][0-6][0-5]$/;
+    const regex = /^[1-9][0-9][0-9]$/;
     if (regex.test(input)) {
-      if (input.includes('0')) {
+      if (input.includes('0') || !/^[1-9][1-6][1-5]$/.test(input)) {
         ui.view("");
         var reservedSeatCodeModal = ui.modal({
           title: 'Reserved Seat Code',
@@ -520,6 +525,14 @@ try {
       ui.alert("Error", "Seat code isn't possible");
     }
   }
+
+  document.getElementById("link-seat-password")?.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      setTimeout(() => saveCode(), 0);
+    }
+  });
 
   // Update elements with new seat code
   async function updateCode() {

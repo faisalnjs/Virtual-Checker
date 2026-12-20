@@ -305,6 +305,10 @@ button[data-theme] {
   background-color: transparent;
 }
 
+#link-seat-password {
+  text-align: center;
+}
+
 @media (hover: hover) {
   button:hover {
     color: var(--accent-text-color);

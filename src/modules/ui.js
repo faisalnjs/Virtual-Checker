@@ -4,7 +4,7 @@ import * as themes from "../themes/themes.js"
 import * as auth from "./auth.js"
 import Element from "./element.js";
 import { notifyUnreadNotifications } from "./service-worker.js";
-import { openAccountSwitcher } from "./account-switcher.js";
+import { openAccountSwitcher, isAddingAccount } from "./account-switcher.js";
 
 export function alert(title, text, callback, blur) {
   return modal({
@@ -399,7 +399,7 @@ export function show(dialog, title, buttons, actions, blur, effects = true) {
 
 export function view(path = "", skipAccountSwitcher = false) {
   path = (typeof path === "string") ? path : "";
-  if ((path === 'settings/code') && !skipAccountSwitcher && storage.get('code') && storage.get('password')) {
+  if ((path === 'settings/code') && !skipAccountSwitcher && !isAddingAccount() && storage.get('code') && storage.get('password')) {
     openAccountSwitcher();
     return;
   }
