@@ -7,6 +7,40 @@ import * as themes from "../themes/themes.js";
 const domain = ((window.location.hostname.search('check') != -1) || (window.location.hostname.search('127') != -1)) ? `https://${(window.location.hostname.search('beta') != -1) ? 'beta.' : ''}api.check.vssfalcons.com` : `http://${document.domain}:5000`;
 
 var authModalOpen = false;
+let visitTimer;
+let visitSeat;
+
+function welcomeBack() {
+    const seat = String(storage.get("code") || "");
+    if (!seat) return "Welcome back!";
+    const key = `last-visit:${seat}`;
+    let previous;
+    try {
+        previous = Number(localStorage.getItem(key));
+    } catch {
+        previous = 0;
+    }
+    const now = Date.now();
+    const seconds = ((previous > 0) && (previous <= now)) ? Math.floor((now - previous) / 1000) : null;
+    const record = () => {
+        if (!document.hidden && (String(storage.get("code") || "") === seat)) {
+            try {
+                localStorage.setItem(key, String(Date.now()));
+            } catch { }
+        }
+    };
+    if (visitSeat !== seat) {
+        clearInterval(visitTimer);
+        visitSeat = seat;
+        visitTimer = setInterval(record, 5000);
+        window.addEventListener("pagehide", record);
+        document.addEventListener("visibilitychange", record);
+    }
+    record();
+    if (seconds === null) return "Welcome back!";
+    return `Welcome back! You were gone for ${Math.floor(seconds / 86400)}d ${Math.floor((seconds % 86400) / 60)}m ${seconds % 60}s.`;
+}
+
 var hasPassword = false;
 var registrationRestricted = false;
 
@@ -223,7 +257,8 @@ export async function sync(hideWelcome = true, returnFunction = null) {
                     storage.delete("customSymbols");
                 }
                 window.dispatchEvent(new Event("custom-symbols-updated"));
-                if (!hideWelcome) ui.toast("Welcome back!", 3000, "success", "bi bi-key");
+                const welcomeMessage = welcomeBack();
+                if (!hideWelcome) ui.toast(welcomeMessage, 5000, "success", "bi bi-key");
                 ui.setNotifications(notifications);
                 if (notifications.length > 0) ui.toast(`You have ${notifications.length} unread notification${(notifications.length === 1) ? '' : 's'}.`, 5000, 'info', 'bi bi-bell-fill');
                 const combinedSettings = sortKeys({
@@ -544,7 +579,7 @@ export async function syncManual(hideWelcome = false) {
         })
         .then(r => {
             var password = storage.get("password");
-            if (!hideWelcome) ui.toast("Welcome back!", 3000, "success", "bi bi-key");
+            if (!hideWelcome) ui.toast(welcomeBack(), 5000, "success", "bi bi-key");
             ui.modal({
                 title: 'Manual Sync',
                 body: `<p>Backup and restore your current settings to seat code <code>${storage.get("code")}</code>. This action is not reversible.</p>`,
